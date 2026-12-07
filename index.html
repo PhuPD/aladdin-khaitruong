@@ -42,7 +42,7 @@ h1{font-size:22px;margin:0;letter-spacing:-.01em}
 .c-ok{background:var(--ok-soft);color:var(--ok)} .c-info{background:var(--info-soft);color:var(--info)}
 .c-warn{background:var(--warn-soft);color:var(--warn)} .c-bad{background:var(--bad-soft);color:var(--bad)} .c-gray{background:var(--gray-soft);color:var(--ink2)}
 .brand{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:700;color:#fff;margin-right:6px;vertical-align:1px}
-.b-WF{background:#d9480f} .b-TL{background:#a61e4d} .b-LW{background:#b7791f} .b-KH{background:#2b8a3e} .b-GM{background:#364fc7}
+.b-WF{background:#d9480f} .b-TL{background:#a61e4d} .b-LW{background:#b7791f} .b-KH{background:#2b8a3e} .b-GM{background:#364fc7} .b-HT{background:#7c3aed}
 .bdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:0}
 .sec{margin:0 0 14px}
 .rule{display:block;font-size:11.5px;color:var(--ink2);font-weight:400;margin-top:2px}
@@ -287,7 +287,7 @@ function gantt(xs){
     if(x.v.openDate>hi)hi=addD(x.v.openDate,2);
     Object.keys(x.v.days).forEach(function(k){if(k>=lo&&tot(x.v.days[k])>gmax)gmax=tot(x.v.days[k])});
   });
-  var span=diff(hi,lo)+1,W=1180,L=290,top=52,rowH=52,H=top+rowH*list.length+6,cw=(W-L-12)/span,s='',hits='';
+  var span=diff(hi,lo)+1,W=1180,L=290,top=52,rowH=52,H=top+rowH*list.length+6,cw=(W-L-12)/span,s='<defs><clipPath id="gantt-lbl"><rect x="0" y="0" width="'+(L-10)+'" height="'+H+'"/></clipPath></defs>',hits='';
   function X(d){return L+diff(d,lo)*cw}
   for(var i=0;i<span;i++){
     var dd=addD(lo,i),wd=new Date(t(dd)).getUTCDay();
@@ -303,13 +303,16 @@ function gantt(xs){
     if(r%2===0)s+='<rect x="0" y="'+y+'" width="'+L+'" height="'+rowH+'" fill="#f8fafd"/>';
     s+='<line x1="0" x2="'+W+'" y1="'+(y+rowH)+'" y2="'+(y+rowH)+'" stroke="#e3e8f0"/>';
     var nm=vn(v);
-    s+='<text x="6" y="'+(y+22)+'" font-size="13" font-weight="700" fill="#0f172a">'+esc(nm.length>34?nm.slice(0,33)+'…':nm)+'</text>';
-    s+='<text x="6" y="'+(y+39)+'" font-size="11.5" fill="#475569">KT '+dm(v.openDate)+esc(openSub(v))+' · '+esc(openLabel(x))+'</text>';
+    s+='<g clip-path="url(#gantt-lbl)"><text x="6" y="'+(y+22)+'" font-size="13" font-weight="700" fill="#0f172a">'+esc(nm.length>34?nm.slice(0,33)+'…':nm)+'</text>'+
+       '<text x="6" y="'+(y+39)+'" font-size="11.5" fill="#475569">KT '+dm(v.openDate)+esc(openSub(v))+' · '+esc(openLabel(x))+'</text></g>';
     if(x.far){
       s+='<text x="'+(L+10)+'" y="'+(mid+4)+'" font-size="12" fill="#64748b">Chưa tới ngày chạy: ads bắt đầu '+dm(x.planStart)+' (còn '+diff(x.planStart,TODAY)+' ngày), khai trương '+dm(v.openDate)+'</text>';
       return;
     }
-    if(x.plan.length){var a=X(x.plan[0].d),b=X(v.openDate);s+='<rect x="'+a+'" y="'+(y+6)+'" width="'+(b-a)+'" height="'+(rowH-12)+'" rx="6" fill="#e8f1fc" stroke="#2a78d6" stroke-opacity=".45" stroke-dasharray="4 3"/>'}
+    if(x.plan.length){
+      var a=Math.max(L,X(x.plan[0].d)),b=Math.min(W-12,X(v.openDate));
+      if(b>a)s+='<rect x="'+a+'" y="'+(y+6)+'" width="'+(b-a)+'" height="'+(rowH-12)+'" rx="6" fill="#e8f1fc" stroke="#2a78d6" stroke-opacity=".45" stroke-dasharray="4 3"/>';
+    }
     var bh=rowH-18;
     Object.keys(v.days).sort().forEach(function(k){
       if(k<lo||k>hi)return;var a=v.days[k],own=a[0]+a[1],sh=a[2]+a[3],now=k===TODAY,bw=Math.max(cw*.62,3),bx=X(k)+(cw-bw)/2;
@@ -325,9 +328,11 @@ function gantt(xs){
         (pl[k]?tipRow('Kế hoạch',money(pl[k])):'')+tipRow('Chi ads tổng',money(own+sh))+tipRow('· Camp riêng',money(own))+tipRow('· Camp chung (chia)',money(sh))+
         tipRow('Lượt mua · KHTN',num(a[4]||0)+' · '+num(a[5]||0))+(k===TODAY?'<div class="n">Hôm nay: ads chưa chốt ngày</div>':''));
     }
-    var ox=X(v.openDate),col=x.phase==='post'?'#0f9d58':'#e34948';
-    s+='<line x1="'+ox+'" x2="'+ox+'" y1="'+(y+4)+'" y2="'+(y+rowH-4)+'" stroke="'+col+'" stroke-width="2"/>'+
-       '<path d="M'+ox+' '+(y+1)+' l6 6 l-6 6 l-6 -6z" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>';
+    if(v.openDate>=lo&&v.openDate<=hi){
+      var ox=X(v.openDate),col=x.phase==='post'?'#0f9d58':'#e34948';
+      s+='<line x1="'+ox+'" x2="'+ox+'" y1="'+(y+4)+'" y2="'+(y+rowH-4)+'" stroke="'+col+'" stroke-width="2"/>'+
+         '<path d="M'+ox+' '+(y+1)+' l6 6 l-6 6 l-6 -6z" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>';
+    }
   });
   return '<div class="tbl-wrap"><svg viewBox="0 0 '+W+' '+H+'" width="100%" style="min-width:900px" role="img" aria-label="Lịch khai trương và chi ads mỗi ngày">'+s+hits+'</svg></div>'+
     '<div class="legend"><span><i style="background:#e8f1fc;border:1px dashed #2a78d6"></i>Khung chạy ads chuẩn: '+(D.rules.plan||{daysBefore:7}).daysBefore+' ngày trước khai trương</span><span><i style="background:#2a78d6"></i>Chi camp riêng/ngày</span><span><i style="background:#6250d6"></i>Chi camp chung (phần chia)/ngày</span><span style="color:#e34948">◆ ngày khai trương (xanh lá: đã mở)</span><span>Cột cùng thang chi tiêu cho mọi cơ sở; rê chuột hoặc bấm vào ô ngày để xem số</span></div>';
